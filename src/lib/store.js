@@ -8,7 +8,7 @@ import { narrativeHtml, periodText, pickLabel } from './labels'
 
 export { NETWORKS }
 
-export const entityKey = (subject) => `${subject.Entity.Scheme}/${subject.Entity.CharData}`
+export const entityKey = (subject) => `${subject.Entity.Scheme}:${subject.Entity.CharData}`
 
 // Value of a resource without throwing while it is errored; keeps the previous
 // value while a new request is in flight.
