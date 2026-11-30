@@ -14,21 +14,23 @@ const STYLE = `
     border-top-width: 3pt;
     border-bottom-width: 3pt;
 }
-.kor-narrative {
-    box-shadow: -2px 0 0 0 ${ORANGE}, 2px 0 0 0 ${ORANGE};
-}
 .kor-narrative::before,
 .kor-narrative::after {
-    content: "\\00a0";
+    content: "";
+    display: inline-block;
+    width: .6em;
+    height: 1.15em;
+    margin: 0 1px;
+    vertical-align: text-bottom;
+    border-radius: 1px;
     background-color: ${ORANGE};
 }
 .kor-has-selection .kor-fact:not(.kor-selected):not(:hover) {
     border-color: transparent;
-    box-shadow: none;
 }
-.kor-has-selection .kor-fact:not(.kor-selected)::before,
-.kor-has-selection .kor-fact:not(.kor-selected)::after {
-    content: none;
+.kor-has-selection .kor-narrative:not(.kor-selected):not(:hover)::before,
+.kor-has-selection .kor-narrative:not(.kor-selected):not(:hover)::after {
+    background-color: transparent;
 }
 .kor-numeric.kor-selected {
     background-color: rgba(255, 165, 0, 0.35);
