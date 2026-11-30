@@ -176,19 +176,63 @@ export function attachFactLayer(doc, { onSelect, onClear, onOpenDocument }) {
         return { top: r.top + win.scrollY, bottom: r.bottom + win.scrollY, right: r.right + win.scrollX }
     }
 
+    // The vertical extent of what a piece of a narrative fact visibly renders:
+    // its non-blank text and media. An element's own box is not reliable in
+    // documents converted from PDF, where text is absolutely positioned and the
+    // in-flow wrappers (inline ix elements, tables of empty cells) lay out
+    // elsewhere, often spilling onto the next page.
+    const MEDIA = new Set(['img', 'svg', 'canvas', 'video', 'object', 'embed'])
+    const visibleExtent = (root) => {
+        let top = Infinity
+        let bottom = -Infinity
+        const add = (rects) => {
+            for (const r of rects) {
+                if (r.width === 0 || r.height === 0) continue
+                top = Math.min(top, r.top + win.scrollY)
+                bottom = Math.max(bottom, r.bottom + win.scrollY)
+            }
+        }
+        const range = doc.createRange()
+        const walker = doc.createTreeWalker(root, win.NodeFilter.SHOW_TEXT | win.NodeFilter.SHOW_ELEMENT, {
+            acceptNode: (node) => {
+                if (node.nodeType === 3) return node.data.trim() ? win.NodeFilter.FILTER_ACCEPT : win.NodeFilter.FILTER_SKIP
+                // Media is measured as a whole; nothing inside it needs walking.
+                return MEDIA.has(node.localName) ? win.NodeFilter.FILTER_ACCEPT : win.NodeFilter.FILTER_SKIP
+            },
+        })
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (node.nodeType === 3) {
+                range.selectNodeContents(node)
+                add(range.getClientRects())
+            } else {
+                add(node.getClientRects())
+            }
+        }
+        return top <= bottom ? { top, bottom } : null
+    }
+
     // A narrative fact may continue elsewhere via ix:continuation elements.
     const narrativeExtent = (el) => {
-        let { top, bottom } = docRect(el)
+        const pieces = [el]
         const seen = new Set()
         let next = el.getAttribute('continuedat')
         while (next && !seen.has(next)) {
             seen.add(next)
             const continuation = doc.getElementById(next)
             if (!continuation) break
-            bottom = Math.max(bottom, docRect(continuation).bottom)
+            pieces.push(continuation)
             next = continuation.getAttribute('continuedat')
         }
-        return { top, bottom }
+        let top = Infinity
+        let bottom = -Infinity
+        for (const piece of pieces) {
+            const extent = visibleExtent(piece)
+            if (!extent) continue
+            top = Math.min(top, extent.top)
+            bottom = Math.max(bottom, extent.bottom)
+        }
+        // Nothing visible (e.g. an empty fact): fall back to the element's box.
+        return top <= bottom ? { top, bottom } : docRect(el)
     }
 
     const clearLink = () => {
