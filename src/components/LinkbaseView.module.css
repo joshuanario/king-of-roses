@@ -1,0 +1,11 @@
+/* full-width selectize bar, same as the entity / relationship set bars */
+.picker {
+    flex-shrink: 0;
+    padding: 8px;
+    border-bottom: 1px solid var(--border);
+}
+
+/* "Visualize Dimensional Relationship Set" under the hypercube picker */
+.drsButton {
+    margin-top: 8px;
+}
